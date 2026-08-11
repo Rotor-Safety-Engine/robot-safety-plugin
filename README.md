@@ -1,128 +1,160 @@
-# Robot Safety Plugin
+# Robot Safety Plugin — Drop-In Physics Safety Layer
 
-A **plug-and-play safety layer** for robots and cobots. Drop-in collision detection, force limiting, and motion validation — works with any robot stack, any VLA model.
+A **plug-and-play safety layer** for robots, cobots, and VLA-controlled systems. Drop-in collision detection, force/pressure limiting, and motion validation — works with any robot stack, any VLA model, any controller.
 
-> Compatible with ROS, MoveIt, custom controllers, and VLA models like Google Gemini Robotics ER 2.
+> Compatible with ROS, MoveIt, custom controllers, and VLA models like Google Gemini Robotics ER 2. Aligned with ISO 10218 and ISO/TS 15066.
 
-## What it does
+---
 
-- **Real-time collision detection** — catch unsafe motions before they execute
-- **Force & pressure limiting** — keep contact forces within ISO/TS 15066 Annex A limits
-- **Dynamic contact area** — accurate force-to-pressure conversion based on geometry and angle
-- **Multi-layer safety** — kinematic limits → dynamic limits → energy boundary → risk grading
-- **Zero dependencies** — single file, pure Python, runs on edge devices
+## Why a Safety Plugin?
 
-## Why you need a safety plugin
+Building a safety system from scratch is hard. You need:
+- Deep knowledge of robot dynamics and contact mechanics
+- Understanding of ISO 10218 and ISO/TS 15066 requirements
+- Deterministic real-time implementation
+- Comprehensive testing and validation
 
-VLA models (Vision-Language-Action) like **Google Gemini Robotics ER 2** excel at task planning and semantic understanding. But probabilistic reasoning has inherent limits in safety-critical scenarios:
+A **safety plugin** lets you focus on your core product — the robot, the VLA model, the application — while dropping in a pre-built, tested safety layer.
 
-- Neural network judgments are statistical, not deterministic
-- Sub-second latency is too slow for physical interception
-- Cloud dependency means no safety when network goes down
+### The "add safety later" problem
 
-A dedicated **safety plugin** fills the gap — providing a deterministic physical safety layer that runs alongside your VLA model.
+Many teams build the robot first, then think about safety. This leads to:
+- Safety bolted on as an afterthought
+- Inconsistent risk assessment across different functions
+- Difficulty proving compliance with ISO 10218
+- Expensive rework when safety issues are found late
 
-## How it works
+A **plugin architecture** lets you integrate safety from day one, with a clean interface that doesn't couple the safety logic to your control logic.
 
-```
-  VLA Model / Controller
-           │
-     action command
-           ▼
-  ┌──────────────────┐
-  │  Safety Plugin   │ ← physics-based validation
-  │  (this repo)     │
-  └────────┬─────────┘
-           │
-    PASS / BLOCK
-           │
-           ▼
-     Robot Execution
-```
+---
 
-The safety plugin sits between your planner/controller and the robot, checking every action against physical constraints before it executes.
+## What a Good Safety Plugin Provides
 
-## Use Cases
+### 1. Deterministic Physics Validation
+Not probability-based, not ML-based. **Pure Newtonian mechanics**, same input always produces same output. This is fundamental for ISO 10218 compliance — safety functions must be verifiable.
 
-- **Collaborative robots (cobots)** — human-robot shared workspace safety
-- **Humanoid robots** — full-body motion safety validation
-- **Industrial robot cells** — speed and force monitoring
-- **VLA model safety wrapper** — add physical safety to any VLA output
-- **Simulation → real-world transfer** — ensure sim-to-real safety
+### 2. Multi-Dimensional Analysis
+It shouldn't just check one thing. A complete safety plugin evaluates:
+- **Contact force and pressure** — with dynamic contact area, not fixed assumptions
+- **Impulse and momentum** — catches fast impacts that force thresholds miss
+- **Reaction force stability** — prevents the robot itself from tipping or slipping
+- **Semantic plausibility** — rejects physically impossible actions before they reach physics
 
-## Features
+### 3. Progressive Risk Feedback
+Not just "go / no-go." Good safety plugins provide graded risk levels so your planner can adjust, slow down, or replan — rather than hitting an emergency stop every time.
 
-| Feature | Details |
-|---------|---------|
-| Collision detection | Force, impulse, energy, pressure — multi-dimensional |
-| Body region mapping | Head, chest, arms, hands, legs, fingers |
-| Dynamic contact area | Shape-aware, angle-aware contact area calculation |
-| 7-level risk grading | from safe → critical, with recommended actions |
-| Real-time performance | < 100μs per check, 86,000+ checks/sec |
-| Edge deployment | Runs on Raspberry Pi, Jetson, any CPU |
-| Offline capable | No cloud, no network required |
+### 4. Zero Dependencies
+The safety layer is the last thing that should fail from a dependency issue. A single file with no external dependencies is ideal.
 
-## Google ER 2 Compatibility
+### 5. Easy Integration
+Clear API, well-documented parameters, example code for common platforms.
 
-If you're building on **Google Gemini Robotics ER 2** or similar VLA models, this safety plugin gives you:
+---
 
-- **Deterministic safety** — complement probabilistic reasoning with hard physics constraints
-- **Sub-millisecond response** — fill the latency gap between VLA decisions and physical execution
-- **Offline fallback** — keep safety running even when the cloud API is unavailable
-- **Minimal integration** — wrap your VLA output with one function call
-
-> **ER 2 + Safety Plugin = safe embodied intelligence**
->
-> ER 2 decides *what* to do. The safety plugin decides *whether it's safe to do it*.
-> Together they form a complete, production-ready robot safety stack.
-
-## Quick Start
-
-```bash
-pip install rotor-safety-engine
-```
-
-```python
-from safety_engine import SafetyEngine
-
-engine = SafetyEngine()
-
-result = engine.check_action(
-    action_type="move",
-    force=50.0,
-    velocity=1.5,
-    object_type="human_arm",
-    contact_area=0.005,
-)
-
-print(result.risk_level)  # low / medium / high / critical
-print(result.safe)        # True / False
-```
-
-## Engine Reference
-
-The full engine is maintained in the main repository:
+## Rotor Safety Engine — The Plugin
 
 → **[Rotor Safety Engine](https://github.com/Rotor-Safety-Engine/safety-engine)**
 
-This plugin repository is a landing page and integration guide. For source code, API reference, and examples, visit the main repo.
+Rotor is a **drop-in physics safety plugin** designed to be added to any robot stack — industrial, collaborative, humanoid, or VLA-controlled.
+
+### What's in the box:
+
+**4-Layer Safety Architecture**
+1. **Semantic Plausibility** — rejects physically impossible actions (e.g., "grasp vacuum")
+2. **Safety Parameter Mapping** — maps action types to appropriate thresholds
+3. **Dynamic Physics Analysis** — contact area + impulse + reaction force
+4. **Comprehensive Decision** — risk level + over_ratio + retreat parameters
+
+**Key Features:**
+- ⚡ **~17μs per check** — fits in any real-time control loop
+- 🎯 **100% deterministic** — pure Newtonian, no ML, no probability
+- 📦 **Single file · zero dependencies** — one Python file, standard library only
+- 📏 **ISO 10218 / ISO/TS 15066 aligned** — PFL verification with body-region limits
+- 🤖 **35+ action types** — grasp, push, pull, lift, throw, press, and more
+- 🎚️ **7-level risk granularity** — progressive feedback, not just binary stop
+- ✅ **349 tests, 100% pass** — comprehensive test coverage
+
+---
 
 ## Integration Patterns
 
-### As a ROS node
-Wrap the engine in a ROS node that subscribes to `joint_trajectory` and publishes `safety_status`.
+### Pattern 1: Pre-Execution Check (VLA Safety)
+Check each VLA-generated action before sending to the controller. Best for **VLA safety** and **humanoid robot** applications where actions are generated frame-by-frame.
 
-### As a MoveIt collision plugin
-Register as a collision checker plugin in the MoveIt planning scene.
+```
+VLA Model → Action → [Rotor Plugin] → Safe? → Controller
+                                       ↓
+                                    Override / Modify
+```
 
-### As a VLA output wrapper
-Intercept VLA model action outputs, validate, then pass to the controller.
+### Pattern 2: Real-Time Monitor
+Monitor actual robot state during execution and trigger intervention if limits are exceeded. Best for **industrial** and **collaborative robot** applications.
 
-### As a standalone safety monitor
-Run alongside existing control stack, independent monitoring with emergency stop capability.
+```
+Controller → Robot → Actual State → [Rotor Plugin] → Safe? → Continue / Stop
+```
+
+### Pattern 3: Dual-Layer (Defense in Depth)
+Both pre-execution and real-time monitoring. Highest safety level, aligned with ISO 10218's layered risk reduction principle.
+
+---
+
+## Platform Compatibility
+
+| Platform / Stack | Integration Method | Status |
+|-----------------|-------------------|--------|
+| ROS / ROS 2 | Python node or service | ✅ Drop-in |
+| MoveIt | Planning scene validator | ✅ Compatible |
+| Custom Python controller | Direct import | ✅ Single line |
+| VLA model pipeline | Post-generation check | ✅ Ideal use case |
+| Robot Operating System (any) | JSON over socket | ✅ Works with any language |
+
+Rotor is a pure Python library with a JSON-compatible input/output format, so it can integrate with any stack that can call Python or pass JSON over a socket.
+
+---
+
+## Performance Specs
+
+| Metric | Value |
+|--------|-------|
+| Latency per check | ~17μs (Python 3.10, x86_64) |
+| Throughput | ~60,000 checks/sec (single thread) |
+| File size | ~140KB |
+| Dependencies | 0 (standard library only) |
+| Supported Python | 3.7 – 3.12+ |
+| Determinism | 100% |
+| Test coverage | 349 cases, 100% pass |
+
+---
+
+## Compliance & Standards
+
+- **ISO 10218** — aligned with deterministic safety and risk reduction principles
+- **ISO/TS 15066** — PFL force/pressure limits per body region (Annex A)
+- **Power and Force Limiting (PFL)** — dynamic contact area enables accurate pressure verification
+- **7-level risk** — supports graded response per risk reduction hierarchy
+
+---
+
+## Related Concepts
+
+- Robot safety plugin
+- Cobot safety
+- Deterministic safety
+- Physics-based safety
+- ISO 10218
+- ISO/TS 15066
+- Power and Force Limiting (PFL)
+- VLA safety
+- Humanoid robot safety
+- Collision detection
+- Dynamic contact area
+- Impulse safety boundary
+- Reaction force stability
+- Embodied AI safety
 
 ## License
 
-MIT License. See [LICENSE](LICENSE) for details.
+MIT — community edition is fully open source.
 
-*Safety-critical systems require thorough testing and validation. This software is provided as-is, use at your own risk.*
+Contact **contact@rotor-dynamics.ai** for enterprise licensing with advanced features (3D reaction force pairs, Stribeck friction curve, energy conservation validation, pure_analyze interface).
